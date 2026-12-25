@@ -1,38 +1,45 @@
-import React,{useMemo,useState}from'react';
-
-type Lens='horizon'|'benchmark';
-const horizon=[
- {year:2019,label:'GPT-2',minutes:.15},{year:2020,label:'GPT-3',minutes:1.5},{year:2022.9,label:'GPT-3.5',minutes:4},
- {year:2023.2,label:'GPT-4',minutes:8},{year:2024.2,label:'Claude 3 Opus',minutes:25},{year:2024.7,label:'o1-preview',minutes:45},
- {year:2025.3,label:'o3',minutes:75},{year:2025.6,label:'GPT-5',minutes:204},{year:2025.9,label:'Claude Opus 4.5',minutes:294},
- {year:2026.1,label:'Claude Opus 4.6',minutes:720}
-];
-const benchmark=[
- {year:2024,label:'OSWorld / agents',value:12,note:'Approx. agent computer-use success.'},
- {year:2025,label:'OSWorld / agents',value:66.3,note:'Structured computer-use benchmark.'}
-];
-const W=900,H=360,P=54;
-const x=(v:number,min:number,max:number)=>P+(v-min)/(max-min)*(W-P*2);
-const logY=(m:number)=>H-P-(Math.log10(Math.max(m,.1))-Math.log10(.1))/(Math.log10(960)-Math.log10(.1))*(H-P*2);
-
+import React,{useState} from 'react';
+import data from '../data/horizons.json';
+import measures from '../data/measurements.json';
+import {sources,indicators} from '../model';
+import {Section,Action,download} from './ResearchUI';
+const fmt=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:n<10?2:1});
+const pointFmt=(n:number,relation:string)=>(relation==='less-than'?'<':relation==='approximate'?'≈':'')+fmt(n);
+const fmtHours=(m:number)=>m<60?fmt(m)+' min':fmt(m/60)+' h';
+const escCSV=(s:unknown)=>'"'+String(s??'').replaceAll('"','""')+'"';
 export function QuantSignals(){
- const[lens,setLens]=useState<Lens>('horizon');const[selected,setSelected]=useState(horizon.length-1);
- const path=useMemo(()=>horizon.map((d,i)=>(i?'L':'M')+x(d.year,2019,2026.2).toFixed(1)+' '+logY(d.minutes).toFixed(1)).join(' '),[]);
- const d=horizon[selected] ?? horizon[horizon.length-1]!;
- return <section id="signals" className="border-t dz-rule relative z-10">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-   <div className="grid grid-cols-6 lg:grid-cols-12 gap-x-4 gap-y-10"><div className="col-span-6 lg:col-span-3"><p className="dz-meta">SIGNALS / Quantitative lenses</p><p className="dz-body mt-5 max-w-xs">Historical context becomes useful when release cadence is compared with independent capability measurements.</p></div><div className="col-span-6 lg:col-span-8 lg:col-start-5"><h2 className="dz-h2 text-5xl sm:text-7xl lg:text-8xl">Is anything measurable accelerating?</h2></div></div>
-   <div className="mt-16 flex flex-wrap border-t border-l dz-rule w-fit"><button onClick={()=>setLens('horizon')} data-active={lens==='horizon'} className="signal-tab dz-meta px-4 py-3 border-r border-b dz-rule bg-transparent dz-text cursor-pointer">TASK HORIZON</button><button onClick={()=>setLens('benchmark')} data-active={lens==='benchmark'} className="signal-tab dz-meta px-4 py-3 border-r border-b dz-rule bg-transparent dz-text cursor-pointer">BENCHMARK PRESSURE</button></div>
-
-   {lens==='horizon'?<div className="mt-8 grid lg:grid-cols-12 border-y dz-rule">
-    <div className="lg:col-span-9 py-8 lg:pr-8 lg:border-r dz-rule overflow-x-auto"><svg viewBox={'0 0 '+W+' '+H} className="signal-chart" role="img" aria-label="Schematic reconstruction of the METR task horizon trend"><g className="signal-grid">{[.1,1,10,60,240,960].map(v=><g key={v}><line x1={P} x2={W-P} y1={logY(v)} y2={logY(v)}/><text x={8} y={logY(v)+4}>{v<1?'seconds':v<60?v+'m':v/60+'h'}</text></g>)}</g><path d={path} className="signal-line"/>{horizon.map((p,i)=><g key={p.label} onClick={()=>setSelected(i)} className="signal-point" data-active={i===selected} tabIndex={0} role="button" aria-label={p.label}><circle cx={x(p.year,2019,2026.2)} cy={logY(p.minutes)} r={i===selected?8:5}/></g>)}</svg><input type="range" min="0" max={horizon.length-1} value={selected} onChange={e=>setSelected(Number(e.target.value))} className="cadence-range w-full mt-4" aria-label="Navigate task horizon points"/></div>
-    <div className="lg:col-span-3 p-6 sm:p-8 border-t lg:border-t-0 dz-rule"><p className="dz-meta">{d.year.toFixed(1)} / selected point</p><h3 className="dz-h3 text-3xl mt-4">{d.label}</h3><p className="dz-h2 text-5xl mt-8">{d.minutes>=60?(d.minutes/60).toFixed(1)+' h':d.minutes+' min'}</p><p className="dz-body mt-5">SCHEMATIC TREND — historical points are provisional visual anchors, not authoritative METR values. Use METR's live dataset for measurement.</p></div>
-   </div>:<div className="mt-8 grid lg:grid-cols-12 border-y dz-rule">
-    <div className="lg:col-span-7 p-6 sm:p-8 lg:border-r dz-rule"><div className="flex items-end gap-8 h-64">{benchmark.map(b=><div key={b.year} className="flex-1 h-full flex flex-col justify-end"><p className="dz-meta mb-2">{b.value}%</p><div className="benchmark-bar" style={{height:b.value+'%'}}/><p className="dz-meta mt-3">{b.year}</p></div>)}</div></div>
-    <div className="lg:col-span-5 p-6 sm:p-8 border-t lg:border-t-0 dz-rule"><p className="dz-meta">Stanford AI Index / OSWorld</p><h3 className="dz-h3 text-3xl mt-4">12% → 66.3%</h3><p className="dz-body mt-5">Agent computer-use performance rose sharply in 2025. Stanford also reports that difficult benchmarks are increasingly saturated in months rather than years.</p><p className="dz-body-strong mt-8">Fast benchmark progress supports C ↑. It does not establish K → 1, R &gt; 0 or τ ↓.</p></div>
-   </div>}
-
-   <div className="mt-10 grid grid-cols-6 lg:grid-cols-12 gap-x-4"><div className="col-span-6 lg:col-span-7 lg:col-start-5"><p className="dz-meta">Interpretation</p><p className="dz-body-strong mt-3">The useful comparison is not “models are released faster, therefore intelligence is exploding.” It is whether independent capability measures rise while human intervention falls, recursive gains persist and validated improvement cycles compress.</p></div></div>
+ const [frontier,setFrontier]=useState(false),[selected,setSelected]=useState('GPT-6 Astra'),[filter,setFilter]=useState('all');
+ const rows=data.rows.filter(r=>!frontier||r.frontier);
+ const d=rows.find(r=>r.model===selected)??rows.at(-1)!;
+ const minDate=Date.parse(data.rows[0].released),maxDate=Date.parse(data.rows.at(-1)!.released);
+ const x=(date:string)=>68+(Date.parse(date)-minDate)/(maxDate-minDate)*760;
+ const y=(m:number)=>290-(Math.log10(m)/Math.log10(200000))*260;
+ const series=measures.series.filter(s=>filter==='all'||s.indicator===filter);
+ return <Section id="signals" kicker="Monitor / numerical evidence" title="Measure the signal." description="Metrics are grouped by their original population, method and unit. No line connects incompatible benchmark versions. Dates, confidence intervals and gaps remain visible.">
+  <div className="border dz-rule p-5 sm:p-8">
+   <div className="grid gap-6 lg:grid-cols-[2fr_1fr]"><div><p className="dz-meta">METR · TH1.1 + TH2 · 20 NOV 2026</p><h3 className="dz-h3 text-3xl mt-2">50% task-completion horizon</h3><p className="dz-body mt-3">Human expert task duration at an estimated 50% agent success rate. Vertical bars show 95% confidence intervals.</p></div><div><p className="dz-meta">Frontier trend estimate</p><p className="dz-h2 text-5xl mt-2">{data.trend.doublingMonths.toFixed(2)} mo</p><p className="dz-body mt-2">95% CI {data.trend.low95.toFixed(2)}–{data.trend.high95.toFixed(2)} months</p></div></div>
+   <div className="flex flex-wrap gap-3 items-center mt-6"><label className="flex gap-2 items-center text-sm"><input type="checkbox" checked={frontier} onChange={e=>setFrontier(e.target.checked)}/> Frontier subset</label><label className="text-sm ml-auto">Model <select aria-label="Select model" value={d.model} onChange={e=>setSelected(e.target.value)} className="v2-select ml-2">{rows.map(r=><option key={r.model}>{r.model}</option>)}</select></label></div>
+   <svg viewBox="0 0 860 340" className="w-full mt-6" role="img" aria-label="Logarithmic scatter plot of METR 50 percent time horizons by model release date, with 95 percent confidence intervals.">
+    {[1,10,60,600,6000,60000].map(v=><g key={v}><line x1="68" x2="828" y1={y(v)} y2={y(v)} stroke="var(--line-soft)"/><text x="58" y={y(v)+4} textAnchor="end" fill="var(--text-muted)" fontSize="13">{fmtHours(v)}</text></g>)}
+    <rect x="68" y={y(200000)} width="760" height={y(data.taskLimitMinutes)-y(200000)} fill="var(--surface)" opacity=".8"/><line x1="68" x2="828" y1={y(data.taskLimitMinutes)} y2={y(data.taskLimitMinutes)} stroke="var(--text-muted)" strokeDasharray="4 5"/><text x="74" y={y(data.taskLimitMinutes)-6} fill="var(--text-muted)" fontSize="12">Suite limit · 200 h</text>
+    {['2024-05-13','2025-01-01','2026-01-01','2026-09-22'].map(date=><text key={date} x={x(date)} y="315" textAnchor={date===data.rows[0].released?'start':date===data.rows.at(-1)!.released?'end':'middle'} fontSize="12" fill="var(--text-muted)">{date.slice(0,7)}</text>)}
+    {rows.map(r=><g key={r.model} opacity={r.model===d.model?1:r.frontier ? .8 : .45} onClick={()=>setSelected(r.model)} style={{cursor:'pointer'}}><title>{r.model}: {fmtHours(r.minutes)} (95% CI {fmtHours(r.low95)}–{fmtHours(r.high95)})</title><line x1={x(r.released)} x2={x(r.released)} y1={y(r.low95)} y2={y(r.high95)} stroke={r.model===d.model?'var(--accent)':'var(--text-muted)'} strokeWidth={r.model===d.model?2.5:1.5}/><circle cx={x(r.released)} cy={y(r.minutes)} r={r.model===d.model?6:4} fill={r.model===d.model?'var(--accent)':'var(--text)'}/><circle cx={x(r.released)} cy={y(r.minutes)} r="12" fill="transparent"/></g>)}
+    <text x="448" y="337" textAnchor="middle" fill="var(--text-muted)" fontSize="12">Model release date</text>
+   </svg>
+   <div className="border-t dz-rule pt-5 grid gap-4 sm:grid-cols-3"><div><p className="dz-meta">Selected / {d.released}</p><p className="dz-h3 text-2xl mt-2">{d.model}</p></div><div><p className="dz-meta">Estimated horizon</p><p className="dz-h3 text-2xl mt-2">{fmtHours(d.minutes)}</p></div><div><p className="dz-meta">95% confidence interval</p><p className="dz-h3 text-xl mt-2">{fmtHours(d.low95)} – {fmtHours(d.high95)}</p></div></div>
+   <p className="dz-body mt-5">{data.limitation} A probability-80% horizon series is unavailable in this specific data export.</p>
+   <div className="flex flex-wrap gap-2 mt-6"><a className="v2-action dz-meta" href={data.sourceUrl} target="_blank" rel="noreferrer">Original figure data ↗</a><a className="v2-action dz-meta" href={sources.find(s=>s.id===data.sourceId)!.url} target="_blank" rel="noreferrer">Report ↗</a><Action onClick={()=>download('metr-q4-horizons.json',JSON.stringify(data,null,2))}>Download JSON</Action><Action onClick={()=>download('metr-q4-horizons.csv',['model,release_date,frontier,minutes,low_95_minutes,high_95_minutes',...data.rows.map(r=>[r.model,r.released,r.frontier,r.minutes,r.low95,r.high95].map(escCSV).join(','))].join('\n'),'text/csv')}>Download CSV</Action></div>
+   <details className="mt-6 border-t dz-rule pt-5"><summary className="cursor-pointer font-semibold">Model data table ({rows.length})</summary><div className="v2-table-wrap mt-3"><table className="v2-table"><thead><tr>{['Model','Release','50% horizon (min)','95% low','95% high','Frontier'].map(v=><th key={v}>{v}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.model}><td>{r.model}</td><td>{r.released}</td><td>{fmt(r.minutes)}</td><td>{fmt(r.low95)}</td><td>{fmt(r.high95)}</td><td>{r.frontier?'Yes':'No'}</td></tr>)}</tbody></table></div></details>
   </div>
- </section>
+  <div className="mt-12 flex flex-wrap items-center justify-between gap-3"><h3 className="dz-h3 text-3xl">Additional measurement series</h3><label className="text-sm">Indicator <select value={filter} onChange={e=>setFilter(e.target.value)} className="v2-select ml-2"><option value="all">All</option>{indicators.filter(i=>i.id!=='capability').map(i=><option key={i.id} value={i.id}>{i.symbol} · {i.label}</option>)}</select></label></div>
+  <p className="dz-body mt-3">Each card preserves its original scope. Developer reports and research-team reports are identified explicitly.</p>
+  <div className="mt-6 grid sm:grid-cols-2 gap-px border dz-rule v2-metric-grid">
+   {series.map(s=><article key={s.id} className="p-5 sm:p-7 dz-bg"><p className="dz-meta">{indicators.find(i=>i.id===s.indicator)?.symbol} · {s.kind} · {s.provenance}</p><h4 className="dz-h3 text-2xl mt-3">{s.label}</h4>
+    <div className="mt-5 grid gap-2" style={{gridTemplateColumns:'repeat('+s.points.length+',minmax(0,1fr))'}}>{s.points.map(p=><div key={p.label}><p className="dz-h2 text-4xl">{pointFmt(p.value,p.relation)}</p><p className="dz-meta mt-2">{p.label}</p>{p.date&&<p className="dz-meta mt-1">{p.date}</p>}</div>)}</div>
+    <p className="dz-meta mt-4">{s.unit}</p><p className="dz-body mt-4">{s.method} {s.limitation}</p><p className="dz-meta mt-3">Uncertainty / not quantified in this record</p><a className="v2-link" href={sources.find(x=>x.id===s.sourceId)?.url} target="_blank" rel="noreferrer">Primary report ↗</a>
+   </article>)}
+   {!series.length&&<p className="p-6 dz-bg dz-body">No comparable resource-adjusted generation-time series has been identified in this review. A missing measurement is not zero.</p>}
+  </div>
+  <div className="mt-6"><Action onClick={()=>download('feedback-measurements.json',JSON.stringify({ ...measures,sources:sources.filter(s=>measures.series.some(m=>m.sourceId===s.id))},null,2))}>Download measurement registry</Action></div>
+ </Section>
 }

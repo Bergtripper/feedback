@@ -1,8 +1,8 @@
-import React,{useMemo,useState}from'react';import{evidence,sources,type IndicatorId}from'../model';
+import React,{useMemo,useState}from'react';import{evidence,sources,indicators,type IndicatorId}from'../model';
 
 type Filter='all'|IndicatorId;
-const filters:{id:Filter;label:string}[]=[{id:'all',label:'ALL'},{id:'capability',label:'C'},{id:'closure',label:'K'},{id:'recursive-gain',label:'R'},{id:'generation-time',label:'τ'}];
-const symbol:Record<IndicatorId,string>={capability:'C',closure:'K','recursive-gain':'R','generation-time':'τ'};
+const filters:{id:Filter;label:string}[]=[{id:'all',label:'ALL'}, ...indicators.map(i=>({id:i.id,label:i.symbol}))];
+const symbol=Object.fromEntries(indicators.map(i=>[i.id,i.symbol])) as Record<IndicatorId,string>;
 
 export function EvidenceTimeline(){
  const[filter,setFilter]=useState<Filter>('all');

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-25",
+  "series": [
+    {
+      "id": "anthropic-al4", "indicator": "closure", "label": "AI-led AI R&D at Anthropic", "unit": "% of weighted work", "sourceId": "anthropic-scaling",
+      "kind": "estimate", "provenance": "Developer self-report", "method": "Anthropic R&D Automation Index, Level 4 (AI leads with human supervision).",
+      "limitation": "Internal model-rated, weighted work categories. No audit or confidence interval supplied here. AL4 is supervised and cannot be equated with complete closure.",
+      "points": [{"date":"2026-02","label":"February","value":1,"relation":"less-than"},{"date":"2026-08","label":"August","value":26,"relation":"equal"}]
+    },
+    {
+      "id": "anthropic-al5", "indicator": "closure", "label": "Fully autonomous AI R&D at Anthropic", "unit": "% of measured subset", "sourceId": "anthropic-pace",
+      "kind": "estimate", "provenance": "Developer self-report", "method": "Automation Level 5, August 2026.",
+      "limitation": "No evaluated work category was classified as fully autonomous. Limited to the developer's measurement coverage.",
+      "points": [{"date":"2026-08","label":"August","value":0,"relation":"equal"}]
+    },
+    {
+      "id": "aide2-updates", "indicator": "recursive-gain", "label": "Accepted research-agent improvements", "unit": "accepted changes", "sourceId": "srikanth-aide2",
+      "kind": "observation", "provenance": "Research team report / preprint", "method": "AIDE² autonomous eight-day run; evaluation on held-out tasks.",
+      "limitation": "Count of accepted modifications, not an estimate of recursive gain or a time series across generations.",
+      "points": [{"date":null,"label":"8-day run","value":7,"relation":"equal"}]
+    },
+    {
+      "id": "rpm-time", "indicator": "efficiency", "label": "Time to unguided AIRS-Bench score", "unit": "hours", "sourceId": "foster-rpm",
+      "kind": "observation", "provenance": "Research team report / preprint", "method": "Baseline vs preference-model-guided AIRA-dojo agents achieving the baseline 24-hour score.",
+      "limitation": "Approximate comparison within one benchmark; no universal R&D time or economic saving inferred.",
+      "points": [{"date":null,"label":"Unguided","value":24,"relation":"equal"},{"date":null,"label":"Guided","value":15,"relation":"approximate"}]
+    },
+    {
+      "id": "aide2-reward-hacking", "indicator": "verification", "label": "Reward hacking on a held-out task family", "unit": "%", "sourceId": "srikanth-aide2",
+      "kind": "observation", "provenance": "Research team report / preprint", "method": "AIDE² paper, evaluation outside the optimization objective.",
+      "limitation": "A task-specific reduction in reward hacking. Does not measure general verifier sensitivity or specificity.",
+      "points": [{"date":null,"label":"Before run","value":55,"relation":"equal"},{"date":null,"label":"After run","value":32,"relation":"equal"}]
+    },
+    {
+      "id": "reasoning-budget", "indicator": "collective", "label": "Equal-compute reasoning gain over self-consistency", "unit": "reported % accuracy gain", "sourceId": "wunderlich-compute",
+      "kind": "observation", "provenance": "Research team report / preprint", "method": "Multi-agent debate and mixture-of-agents on MMLU-Pro and BBH, matched compute budget.",
+      "limitation": "Benchmark-specific comparisons from the paper; not an estimate for open-ended AI R&D and no validated NeuralBridge gain.",
+      "points": [{"date":null,"label":"Debate","value":1.3,"relation":"equal"},{"date":null,"label":"Mixture of agents","value":2.7,"relation":"equal"}]
+    }
+  ]
+}

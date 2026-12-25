@@ -1,64 +1,56 @@
-import React,{useMemo,useState}from'react';
+import React,{useMemo,useState} from 'react';
+import {defaults,presets,simulate,atTime,csv,type Parameters} from '../simulator';
+import {Section,Action,download} from './ResearchUI';
 
-const clamp=(n:number,min=0,max=1)=>Math.max(min,Math.min(max,n));
-
+const controls:{key:keyof Parameters;label:string;min:number;max:number;step:number;help:string}[]=[
+ {key:'initial',label:'C · Initial capability index',min:.25,max:4,step:.25,help:'Arbitrary initial research productivity units.'},
+ {key:'closure',label:'K · Closure',min:0,max:1,step:.05,help:'Share of research opportunity handled by the modeled loop.'},
+ {key:'potential',label:'Gain potential per initial cycle',min:0,max:.3,step:.01,help:'Assumed gross gain as a fraction of initial productivity.'},
+ {key:'efficiency',label:'E · Efficiency multiplier',min:.25,max:2,step:.05,help:'Gross gain at the same illustrative resource budget.'},
+ {key:'verification',label:'V · Validity of accepted changes',min:0,max:1,step:.05,help:'Expected valid fraction. Invalid changes incur the same magnitude of loss.'},
+ {key:'collective',label:'N · Coordination multiplier',min:.25,max:1.5,step:.05,help:'Net effect of coordination at matched resources; below 1 means overhead.'},
+ {key:'elasticity',label:'Feedback elasticity',min:0,max:1.3,step:.05,help:'How research opportunity scales with current capability.'},
+ {key:'diminishing',label:'Diminishing returns',min:0,max:2,step:.05,help:'Constrains further gains as capability exceeds its initial state.'},
+ {key:'compression',label:'Cycle-time elasticity',min:0,max:1,step:.05,help:'How increasing capability shortens the variable part of a cycle.'},
+ {key:'floor',label:'τ · Irreducible duration',min:.1,max:1,step:.05,help:'Minimum cycle duration in baseline cycle units.'},
+ {key:'loss',label:'Capability decay per cycle',min:0,max:.2,step:.01,help:'Loss from obsolescence, errors or integration costs.'},
+ {key:'external',label:'External progress per time unit',min:0,max:.1,step:.01,help:'Identical exogenous input in both scenarios.'},
+ {key:'cycles',label:'Maximum simulated cycles',min:1,max:30,step:1,help:'Finite simulation horizon, not calendar time.'}
+];
+const fmt=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2});
 export function WhatIf(){
- const[c,setC]=useState(45),[k,setK]=useState(30),[scale,setScale]=useState(35);
- const m=useMemo(()=>{
-  const C=c/100,K=k/100,S=scale/100;
-  const effective=C*(.25+.75*K);
-  // Continuous teaching model: bounded gains can exist before full loop closure.
-  const gain=clamp(Math.pow(effective,1.35)*(.55+.45*S));
-  const friction=clamp(1-(K*.62+C*.23));
-  // Signed cycle change: positive = compression, negative = slower cycles.
-  const compression=Math.max(-.12,Math.min(.32,gain*.48-friction*.14));
-  const times=[1];for(let i=1;i<5;i++)times.push(times[i-1]*(1-compression));
-  let bottleneck='Research capability';
-  if(C>.58&&K<.55)bottleneck='Human-dependent loop closure';
-  else if(C>.58&&K>=.55&&gain<.28)bottleneck='Recursive gain';
-  else if(gain>=.28&&compression<.08)bottleneck='Cycle-time compression';
-  else if(compression>=.08)bottleneck='No single dominant bottleneck';
-  return{gain,compression,times,bottleneck};
- },[c,k,scale]);
- const scaleOnly=scale>65&&c<55;
- return <section id="what-if" className="border-t dz-rule relative z-10">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-   <div className="grid grid-cols-6 lg:grid-cols-12 gap-x-4 gap-y-10">
-    <div className="col-span-6 lg:col-span-3"><p className="dz-meta">04 / What if?</p><p className="dz-body mt-5 max-w-xs">A teaching model for exploring dependencies. Not a forecast.</p></div>
-    <div className="col-span-6 lg:col-span-8 lg:col-start-5"><h2 className="dz-h2 text-5xl sm:text-7xl lg:text-8xl">Change the loop.</h2><p className="dz-body-strong text-xl sm:text-2xl mt-7 max-w-3xl">What happens when capability, autonomy or experimental scale changes — while the other bottlenecks remain?</p></div>
+ const [p,setP]=useState<Parameters>(defaults),[preset,setPreset]=useState('Constrained'),[metric,setMetric]=useState<'capability'|'duration'>('capability');
+ const run=useMemo(()=>simulate(p),[p]),control=useMemo(()=>simulate(p,false),[p]);
+ const end=Math.min(run.rows.at(-1)!.elapsed,control.rows.at(-1)!.elapsed);
+ const a=atTime(run.rows,end),b=atTime(control.rows,end);
+ const series=[run.rows,control.rows].map(rows=>rows.filter(r=>r.elapsed<=end+1e-9));
+ const metricValue=(r:(typeof run.rows)[number])=>metric==='capability'?r.capability:r.duration;
+ const max=Math.max(1,...series.flatMap(rows=>rows.map(metricValue)));
+ const x=(t:number)=>65+t/Math.max(.001,end)*680,y=(v:number)=>240-v/max*205;
+ const path=(rows:typeof run.rows)=>{const vals=metric==='duration'?rows.slice(1):rows;if(!vals.length)return '';let d='M '+x(vals[0].elapsed)+' '+y(metricValue(vals[0]));for(let i=1;i<vals.length;i++)d+=(metric==='capability'?' H '+x(vals[i].elapsed)+' V '+y(metricValue(vals[i])):' L '+x(vals[i].elapsed)+' '+y(metricValue(vals[i])));if(metric==='capability')d+=' H '+x(end);return d;};
+ return <Section id="what-if" kicker="Simulator / scenario model" title="What changes after each cycle?" description="Explore feedback, resource constraints and failure in a finite, deterministic model. The curves are conditional scenarios without empirical calibration.">
+  <div className="flex flex-wrap gap-2 mb-7">{Object.keys(presets).map(n=><button key={n} className="v2-action dz-meta" aria-pressed={preset===n} onClick={()=>{setP(presets[n]);setPreset(n)}}>{n}</button>)}</div>
+  <div className="v2-sim-layout border dz-rule">
+   <div className="p-5 sm:p-7 v2-sim-controls"><div className="flex justify-between gap-3 items-center mb-5"><h3 className="dz-h3 text-2xl">Assumptions</h3><Action onClick={()=>{setP(defaults);setPreset('Constrained')}}>Reset</Action></div>
+    {controls.map(c=><label key={c.key} className="block border-b dz-rule py-4"><span className="flex justify-between gap-3 text-sm font-medium"><span>{c.label}</span><output>{fmt(p[c.key])}</output></span><input aria-label={c.label} type="range" min={c.min} max={c.max} step={c.step} value={p[c.key]} onChange={e=>{setP(old=>({...old,[c.key]:Number(e.target.value)}));setPreset('Custom')}} className="v2-range w-full mt-3"/><span className="block text-xs dz-text-muted mt-1">{c.help}</span></label>)}
    </div>
-
-   <div className="mt-16 sm:mt-24 grid lg:grid-cols-12 border dz-rule">
-    <div className="lg:col-span-5 p-6 sm:p-8 lg:border-r dz-rule">
-     <Control symbol="C" label="AI research capability" value={c} set={setC}/>
-     <Control symbol="K" label="Loop closure / autonomy" value={k} set={setK}/>
-     <Control symbol="N" label="Parallel experiments / scale" value={scale} set={setScale}/>
-     <div className="mt-10 pt-6 border-t dz-rule"><button className="whatif-reset dz-meta" onClick={()=>{setC(45);setK(30);setScale(35)}}>Reset / baseline</button></div>
+   <div className="p-5 sm:p-8 border-t lg:border-t-0 lg:border-l dz-rule">
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="dz-meta">Scenario · {preset}</p><div className="flex gap-2">{(['capability','duration'] as const).map(m=><button key={m} className="v2-action dz-meta" aria-pressed={metric===m} onClick={()=>setMetric(m)}>{m==='capability'?'Capability':'Cycle duration'}</button>)}</div></div>
+    <svg viewBox="0 0 780 290" className="w-full mt-5" role="img" aria-label="Scenario versus frozen-feedback control over normalized elapsed time">
+     {[0,.25,.5,.75,1].map(f=><g key={f}><line x1="65" x2="745" y1={y(max*f)} y2={y(max*f)} stroke="var(--line-soft)"/><text x="54" y={y(max*f)+4} textAnchor="end" fill="var(--text-muted)" fontSize="13">{fmt(max*f)}</text><text x={x(end*f)} y="264" textAnchor="middle" fill="var(--text-muted)" fontSize="13">{fmt(end*f)}</text></g>)}
+     <path d={path(series[1])} fill="none" stroke="var(--text-muted)" strokeDasharray="6 5" strokeWidth="2.5"/><path d={path(series[0])} fill="none" stroke="var(--accent)" strokeWidth="3.5"/>
+     <text x="405" y="286" textAnchor="middle" fill="var(--text-muted)" fontSize="12">Elapsed time / initial cycle duration</text>
+    </svg>
+    <div className="flex flex-wrap gap-5 text-xs dz-text-muted"><span><i className="inline-block w-5 mr-2 border-t-2" style={{borderColor:'var(--accent)'}}/>Feedback scenario</span><span><i className="inline-block w-5 mr-2 border-t-2 border-dashed"/>Frozen-feedback control</span></div>
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-px border dz-rule mt-7 v2-metric-grid">
+     {[['Scenario capability',fmt(a.capability)],['Control capability',fmt(b.capability)],['Elapsed units',fmt(end)],['Last recursive contribution',fmt(a.recursiveGain*100)+'%'],['Last cycle duration',a.cycle?fmt(a.duration):'—'],['Completed cycles',String(a.cycle)]].map(([label,v])=><div key={label} className="p-4 dz-bg"><p className="dz-meta">{label}</p><p className="dz-h3 text-3xl mt-2">{v}</p></div>)}
     </div>
-
-    <div className="lg:col-span-7">
-     <div className="grid sm:grid-cols-2 border-b dz-rule">
-      <Metric label="Modelled recursive gain" value={m.gain<.08?'limited':m.gain<.35?'emerging':'strong'} detail={'R* / '+m.gain.toFixed(2)}/>
-      <Metric label="Cycle compression" value={m.compression<-.02?'lengthening':m.compression<.03?'stable':m.compression<.12?'shrinking':'rapidly shrinking'} detail={'Δτ / '+(m.compression>0?'−':m.compression<0?'+':'')+Math.abs(Math.round(m.compression*100))+'% per cycle'}/>
-     </div>
-     <div className="p-6 sm:p-8">
-      <p className="dz-meta">Illustrative generation time</p>
-      <div className="mt-8 space-y-4">{m.times.map((t,i)=><div key={i} className="grid grid-cols-[3rem_1fr_4rem] items-center gap-4"><span className="dz-meta">G{i}</span><div className="whatif-track"><div className="whatif-bar" style={{width:(Math.min(t,1.35)/1.35*100)+'%'}}/></div><span className="dz-meta text-right">{t.toFixed(2)}×</span></div>)}</div>
-      <div className="mt-10 pt-6 border-t dz-rule"><p className="dz-meta">Binding constraint</p><p className="dz-h3 text-2xl sm:text-3xl mt-2">{m.bottleneck}</p><p className="dz-body mt-3">R* is continuous: partial capability can produce bounded gains. τ only begins to compress when those gains outweigh residual loop friction.</p></div>
-      {scaleOnly&&<div className="mt-8 p-5 whatif-warning"><p className="dz-meta">Scale is not capability</p><p className="dz-body-strong mt-2">More experiments. Same bottleneck. No intelligence explosion. Research capability and judgement are still limiting the loop.</p></div>}
-     </div>
-    </div>
+    <p className="dz-body mt-5">Both curves use the same assumed resource inputs and are compared until their shared elapsed time. The control freezes the feedback multiplier at its initial value. It still receives the same external input rate and per-cycle losses.</p>
+    {(run.stop!=='completed'||control.stop!=='completed')&&<p role="status" className="mt-4 p-3 border dz-rule">Simulation stopped: scenario / {run.stop}; control / {control.stop}.</p>}
+    <div className="flex flex-wrap gap-2 mt-6"><Action onClick={()=>download('feedback-scenario.json',JSON.stringify({parameters:p,scenario:run,control},null,2))}>Export assumptions + results</Action><Action onClick={()=>download('feedback-scenario.csv',csv(run.rows),'text/csv')}>Export scenario CSV</Action></div>
+    <details className="mt-6 border-t dz-rule pt-5"><summary className="cursor-pointer font-semibold">Completed scenario cycles</summary><div className="v2-table-wrap mt-3"><table className="v2-table"><thead><tr>{['Cycle','Elapsed','Capability','Duration','Recursive gain','Net change'].map(v=><th key={v}>{v}</th>)}</tr></thead><tbody>{run.rows.map(r=><tr key={r.cycle}><td>{r.cycle}</td><td>{fmt(r.elapsed)}</td><td>{fmt(r.capability)}</td><td>{r.cycle?fmt(r.duration):'—'}</td><td>{r.cycle?fmt(r.recursiveGain*100)+'%':'—'}</td><td>{fmt(r.net)}</td></tr>)}</tbody></table></div></details>
+    <details className="border-t dz-rule mt-6 pt-5"><summary className="cursor-pointer font-semibold">Equations and limitations</summary><p className="dz-body mt-3">Let A = C/C₀. Gross candidate gain = C₀ · K · potential · E · N · A^elasticity / (1 + diminishing · max(0, A − 1)). The signed recursive contribution is gross gain × (2V − 1). R is this contribution divided by C before the cycle. C changes by the recursive contribution, minus decay, plus external input proportional to elapsed duration. Duration = floor + (1 − floor) × max(A, 0.01)^(-compression). The control uses A = 1 for both equations. This is an abstract expected-value model with fixed assumptions and no stochastic estimation. It cannot date an intelligence explosion.</p></details>
    </div>
-
-   <details className="mt-8 border dz-rule whatif-model">
-    <summary className="cursor-pointer list-none p-5 sm:p-6 flex justify-between gap-5"><span className="dz-meta">Show the model</span><span className="dz-meta">C · K · N · R* · τ</span></summary>
-    <div className="border-t dz-rule p-6 sm:p-8 grid lg:grid-cols-12 gap-8"><div className="lg:col-span-5"><p className="dz-h3 text-2xl">A deliberately bounded teaching model.</p><p className="dz-body mt-4">Effective research capacity depends on capability and loop closure. Recursive gain appears only after a threshold and is moderated by scale. Cycle compression is then reduced by residual human and process friction.</p></div><div className="lg:col-span-6 lg:col-start-7"><p className="dz-meta">Interpretation rule</p><p className="dz-body-strong mt-3">The simulator demonstrates dependencies, not calibrated probabilities. Coefficients are illustrative and must not be read as empirical estimates.</p><p className="dz-meta mt-6">Next research requirement</p><p className="dz-body mt-2">Replace illustrative coefficients only when longitudinal AI-R&D cycle data can support calibration.</p></div></div>
-   </details>
   </div>
- </section>
+ </Section>
 }
-
-function Control({symbol,label,value,set}:{symbol:string;label:string;value:number;set:(v:number)=>void}){
- return <label className="block py-6 border-b dz-rule"><div className="flex items-end justify-between gap-4"><div><span className="dz-h2 text-4xl">{symbol}</span><span className="dz-body-strong ml-4">{label}</span></div><span className="dz-meta">{value}</span></div><input aria-label={label} className="whatif-range mt-6 w-full" type="range" min="0" max="100" value={value} onChange={e=>set(Number(e.target.value))}/></label>
-}
-function Metric({label,value,detail}:{label:string;value:string;detail:string}){return <div className="p-6 sm:p-8 border-b sm:border-b-0 sm:border-r last:border-r-0 dz-rule"><p className="dz-meta">{label}</p><p className="dz-h3 text-2xl sm:text-3xl mt-3">{value}</p><p className="dz-meta mt-4">{detail}</p></div>}
