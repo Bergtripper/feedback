@@ -34,7 +34,7 @@ export function SourcesMethods(){
    </div>
 
    <div className="mt-20 grid lg:grid-cols-12 border-y dz-rule">
-    <div className="lg:col-span-4 p-6 sm:p-8 lg:border-r dz-rule"><p className="dz-meta">Scope / v2.0</p><h3 className="dz-h3 text-3xl mt-4">What FEEDBACK is not.</h3></div>
+    <div className="lg:col-span-4 p-6 sm:p-8 lg:border-r dz-rule"><p className="dz-meta">Scope / v2.1</p><h3 className="dz-h3 text-3xl mt-4">What FEEDBACK is not.</h3></div>
     <div className="lg:col-span-8 p-6 sm:p-8 border-t lg:border-t-0 dz-rule"><p className="dz-body-strong">FEEDBACK is not an AGI countdown, a probability forecast, a leaderboard or a claim that recursive acceleration is occurring.</p><p className="dz-body mt-5">It is an evolving public framework for asking whether the observable conditions associated with recursive AI-R&D acceleration are becoming more strongly supported.</p></div>
    </div>
    <div className="mt-10 grid grid-cols-6 lg:grid-cols-12 gap-x-4"><div className="col-span-6 lg:col-span-7 lg:col-start-5"><p className="dz-meta">Version discipline</p><p className="dz-body-strong mt-3">Changes to definitions, evidence classification or model assumptions should be versioned separately from changes in the underlying evidence record.</p></div></div>

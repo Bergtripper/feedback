@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {simulate,presets,defaults,atTime,limits,csv} from '../src/simulator.ts';
+import {simulate,presets,defaults,atTime,limits,csv,simpleParameters} from '../src/simulator.ts';
 import {evidence,indicators,sources} from '../src/model.ts';
 const json=name=>JSON.parse(readFileSync(new URL('../src/data/'+name+'.json',import.meta.url),'utf8'));
 const horizons=json('horizons'),measurements=json('measurements');
@@ -48,4 +48,26 @@ test('no time travel, invalid parameters rejected, and numerical runaway bounded
  const high=simulate({...presets.Accelerating,efficiency:2,collective:1.5,potential:.3,elasticity:1.3,cycles:30});
  assert.equal(high.stop,'numerical limit');assert.ok(high.rows.length<=31);
  assert.equal(csv(r).split('\n').length,r.length+1);
+});
+
+test('three-control teaching view uses the same model with exactly five cycles and valid mapped inputs',()=>{
+ for(const c of [0,50,100])for(const k of [0,50,100])for(const s of [0,50,100]){
+   const p=simpleParameters(c,k,s),result=simulate(p);
+   assert.equal(result.rows.length,6);
+   assert.equal(p.closure,k/100);
+   assert.ok(Math.abs(p.potential-.3*c/100*s/100)<1e-12);
+   assert.ok(result.rows.every(r=>Object.values(r).every(Number.isFinite)));
+   if(c===0||k===0||s===0)assert.ok(result.rows.every(r=>r.recursiveGain===0));
+ }
+ assert.throws(()=>simpleParameters(101,50,50));assert.throws(()=>simpleParameters(0,NaN,0));
+ assert.ok(simulate(simpleParameters(100,100,100)).rows.at(-1).duration<1);
+});
+test('restored historical proxies stay separate and preserve original units',()=>{
+ const os=measurements.series.find(s=>s.id==='osworld-success');
+ assert.equal(os.indicator,'capability');assert.equal(os.points[0].relation,'approximate');
+ assert.ok(os.points.every(p=>p.value>=0&&p.value<=100));
+ const hist=measurements.series.find(s=>s.id==='metr-original-history');
+ assert.equal(hist.unit,'seconds of human expert task duration');
+ assert.equal(hist.points[0].value,2);assert.equal(hist.points[1].value,6600);
+ assert.notEqual(hist.sourceId,horizons.sourceId);
 });

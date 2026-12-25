@@ -14,8 +14,8 @@ export function ResearchNotes(){
  </Section>
 }
 export function DataAccess(){
- return <Section id="data" kicker="Versioned data / v2.0" title="Inspect the record." description="Download the complete evidence registry, individual measurements and the methods behind the assessment. The data are versioned in Git.">
-  <div className="flex flex-wrap gap-3"><Action onClick={()=>download('feedback-evidence-v2.json',JSON.stringify({schemaVersion:2,reviewedAt:'2026-12-25',indicators,evidence,sources,horizons,measurements},null,2))}>Complete research snapshot (JSON)</Action><a className="v2-action dz-meta" href="https://github.com/Bergtripper/feedback/tree/main/docs" target="_blank" rel="noreferrer">Research methods in Git ↗</a></div>
+ return <Section id="data" kicker="Versioned data / v2.1" title="Inspect the record." description="Download the complete evidence registry, individual measurements and the methods behind the assessment. The data are versioned in Git.">
+  <div className="flex flex-wrap gap-3"><Action onClick={()=>download('feedback-evidence-v2.1.json',JSON.stringify({schemaVersion:2,reviewedAt:'2026-12-25',indicators,evidence,sources,horizons,measurements},null,2))}>Complete research snapshot (JSON)</Action><a className="v2-action dz-meta" href="https://github.com/Bergtripper/feedback/tree/main/docs" target="_blank" rel="noreferrer">Research methods in Git ↗</a></div>
   <p className="dz-body mt-5">The source-drift check produces a candidate review artifact. Human editorial review is required before changes to sources, thresholds or empirical interpretations enter the published record. The reviewed date is separate from all observation and release dates.</p>
  </Section>
 }

@@ -1,18 +1,16 @@
-# FEEDBACK 2.0
+# FEEDBACK 2.1
 
 DOTZERO / Personal Research Lab. An independent observatory of AI capability, research automation and recursive progress.
 
 **Research snapshot:** 2026-12-25. The published record describes the available evidence with explicit limits. FEEDBACK does not forecast a date for AGI or claim sustained autonomous self-acceleration has been demonstrated.
 
-## Workspaces
+## Experience
 
-- Overview and Monitor: dated qualitative readings and independent or developer-reported measurements, with downloadable data.
-- The Loop and The Threshold: research-loop model and six proposed empirical criteria.
-- Evidence: source-linked observations, estimates, hypotheses and scenarios, including contrary findings.
-- Simulator: finite hypothetical cycle dynamics, matched-input frozen-feedback control, and downloadable assumptions and results.
-- Timeline: historical model, autonomy, compute, infrastructure, algorithms, capital and research milestones.
-- Experiments: proposed matched-budget NeuralBridge study. Private run records are excluded.
-- Research Notes and Methods & Data: review history, operational definitions, primary sources and complete research snapshot.
+- **Story:** continuous narrative, interactive research loop, measured capability views, four core evidence readings, three-control scenario and three possible trajectories.
+- **ACCELERATOR:** standalone interactive history of models, autonomy, compute, infrastructure, algorithms, capital and research milestones.
+- **Research:** full v2 evidence registry and numerical monitor, six threshold criteria, advanced 13-control simulator, source-linked methods and downloadable data, proposed matched-budget NeuralBridge study, and research notes. All seven indicators remain available.
+
+The simple scenario maps its controls to the same v2 mathematical engine; it passes those assumptions into the advanced view. The historical METR endpoints and OSWorld comparison are separate capability proxies, with source attribution and scope limitations. No empirical series of recursive generation times or probability of AGI is inferred.
 
 ## Run locally
 
@@ -25,7 +23,7 @@ npm run build
 npm run dev
 ```
 
-The static Vite build uses relative assets and hash routes for GitHub Pages. Deployment is restricted to the existing main-branch workflow. The `feedback-v2` branch is for review.
+The static Vite build uses relative assets and hash routes for GitHub Pages. Deployment is restricted to the existing main-branch workflow. Changes are reviewed through pull requests before deployment.
 
 ## Research record
 
