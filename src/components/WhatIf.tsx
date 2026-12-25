@@ -1,5 +1,5 @@
 import React,{useMemo,useState} from 'react';
-import {defaults,presets,simulate,atTime,csv,type Parameters} from '../simulator';
+import {defaults,presets,simulate,atTime,csv,simpleParameters,type Parameters} from '../simulator';
 import {Section,Action,download} from './ResearchUI';
 
 const controls:{key:keyof Parameters;label:string;min:number;max:number;step:number;help:string}[]=[
@@ -18,8 +18,11 @@ const controls:{key:keyof Parameters;label:string;min:number;max:number;step:num
  {key:'cycles',label:'Maximum simulated cycles',min:1,max:30,step:1,help:'Finite simulation horizon, not calendar time.'}
 ];
 const fmt=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2});
-export function WhatIf(){
- const [p,setP]=useState<Parameters>(defaults),[preset,setPreset]=useState('Constrained'),[metric,setMetric]=useState<'capability'|'duration'>('capability');
+export function WhatIf({simpleQuery}:{simpleQuery?:string}){
+ const query=new URLSearchParams(simpleQuery);
+ const vals=['c','k','s'].map(key=>query.has(key)?Number(query.get(key)):NaN);
+ const fromSimple=vals.every(v=>Number.isFinite(v)&&v>=0&&v<=100);
+ const [p,setP]=useState<Parameters>(()=>fromSimple?simpleParameters(vals[0],vals[1],vals[2]):defaults),[preset,setPreset]=useState(fromSimple?'From simple view':'Constrained'),[metric,setMetric]=useState<'capability'|'duration'>('capability');
  const run=useMemo(()=>simulate(p),[p]),control=useMemo(()=>simulate(p,false),[p]);
  const end=Math.min(run.rows.at(-1)!.elapsed,control.rows.at(-1)!.elapsed);
  const a=atTime(run.rows,end),b=atTime(control.rows,end);

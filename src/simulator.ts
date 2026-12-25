@@ -56,3 +56,10 @@ export function atTime(rows: Row[], t: number) {
 export function csv(rows:Row[]) {
   return ['cycle,elapsed_baseline_units,capability_index,cycle_duration,recursive_gain,net_change',...rows.map(r=>[r.cycle,r.elapsed,r.capability,r.duration,r.recursiveGain,r.net].join(','))].join('\n');
 }
+
+// Three-control teaching view. C and experiment scale govern gross opportunity;
+// K governs the share of that opportunity handled by the loop.
+export function simpleParameters(capability:number,closure:number,scale:number):Parameters{
+ for(const v of [capability,closure,scale])if(!Number.isFinite(v)||v<0||v>100)throw new RangeError('Simple controls');
+ return {...defaults,initial:1,closure:closure/100,potential:.3*(capability/100)*(scale/100),cycles:5};
+}
