@@ -16,7 +16,7 @@ export function SourcesMethods(){
    <div className="mt-16 sm:mt-24 grid lg:grid-cols-12 border-t dz-rule">
     <div className="lg:col-span-4 py-8 lg:pr-8 lg:border-r dz-rule"><p className="dz-meta">Method / inclusion</p><h3 className="dz-h3 text-3xl mt-4">Evidence before narrative.</h3></div>
     <div className="lg:col-span-8 py-8 lg:pl-8 border-t lg:border-t-0 dz-rule grid sm:grid-cols-2 gap-8">
-     <div><p className="dz-meta">Include</p><p className="dz-body mt-3">Direct evaluations, empirical papers, systematic surveys and explicit models that bear on C, K, R or τ.</p></div>
+     <div><p className="dz-meta">Include</p><p className="dz-body mt-3">Direct evaluations, empirical papers, systematic surveys and explicit models that bear on C, K, R, τ, E, V or N.</p></div>
      <div><p className="dz-meta">Separate</p><p className="dz-body mt-3">Observation, estimate, hypothesis and scenario. Publication date never substitutes for observation date.</p></div>
      <div><p className="dz-meta">Record</p><p className="dz-body mt-3">Direction, confidence, limitation and primary source. Contrary evidence stays visible.</p></div>
      <div><p className="dz-meta">Update</p><p className="dz-body mt-3">Readings change when discriminating evidence changes. Unknown is preserved when evidence remains insufficient.</p></div>
@@ -28,13 +28,13 @@ export function SourcesMethods(){
     {visible.map((s,i)=><article key={s.id} className="grid grid-cols-6 lg:grid-cols-12 gap-x-4 gap-y-4 py-7 border-b dz-rule">
      <div className="col-span-2 lg:col-span-1"><p className="dz-meta">{String(i+1).padStart(2,'0')}</p></div>
      <div className="col-span-4 lg:col-span-2"><p className="dz-meta">{s.publishedAt}</p><p className="dz-meta mt-2">{s.sourceType}</p></div>
-     <div className="col-span-6 lg:col-span-6"><a href={s.url} target="_blank" rel="noreferrer" className="source-title dz-h3 text-xl sm:text-2xl">{s.title}</a><p className="dz-body mt-2">{s.publisher}</p></div>
+     <div className="col-span-6 lg:col-span-6"><a href={s.url} target="_blank" rel="noreferrer" className="source-title dz-h3 text-xl sm:text-2xl">{s.title}</a><p className="dz-body mt-2">{s.publisher}{s.provenance?" · "+s.provenance:""}</p></div>
      <div className="col-span-6 lg:col-span-3">{s.note?<p className="dz-body">{s.note}</p>:<p className="dz-meta">Primary record / external source</p>}</div>
     </article>)}
    </div>
 
    <div className="mt-20 grid lg:grid-cols-12 border-y dz-rule">
-    <div className="lg:col-span-4 p-6 sm:p-8 lg:border-r dz-rule"><p className="dz-meta">Scope / v0.1</p><h3 className="dz-h3 text-3xl mt-4">What FEEDBACK is not.</h3></div>
+    <div className="lg:col-span-4 p-6 sm:p-8 lg:border-r dz-rule"><p className="dz-meta">Scope / v2.0</p><h3 className="dz-h3 text-3xl mt-4">What FEEDBACK is not.</h3></div>
     <div className="lg:col-span-8 p-6 sm:p-8 border-t lg:border-t-0 dz-rule"><p className="dz-body-strong">FEEDBACK is not an AGI countdown, a probability forecast, a leaderboard or a claim that recursive acceleration is occurring.</p><p className="dz-body mt-5">It is an evolving public framework for asking whether the observable conditions associated with recursive AI-R&D acceleration are becoming more strongly supported.</p></div>
    </div>
    <div className="mt-10 grid grid-cols-6 lg:grid-cols-12 gap-x-4"><div className="col-span-6 lg:col-span-7 lg:col-start-5"><p className="dz-meta">Version discipline</p><p className="dz-body-strong mt-3">Changes to definitions, evidence classification or model assumptions should be versioned separately from changes in the underlying evidence record.</p></div></div>
